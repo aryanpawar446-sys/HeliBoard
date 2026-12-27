@@ -7,6 +7,12 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
+import android.content.ContentUris
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import kotlinx.coroutines.Dispatchers
 import android.provider.OpenableColumns
 import android.text.InputType
 import android.text.TextUtils
@@ -46,17 +52,58 @@ class ClipboardHistoryManager(
     private var clipboardSuggestionView: View? = null
     private var clipboardDao: ClipboardDao? = null
     private var tempPrimaryClip = false
+    private var screenshotObserver: ContentObserver? = null
+    private var lastScreenshotId = -1L
+    private val startTimeSec = System.currentTimeMillis() / 1000L
 
     fun onCreate() {
         clipboardManager = latinIME.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboardManager.addPrimaryClipChangedListener(this)
         clipboardDao = ClipboardDao.getInstance(latinIME)
+        startScreenshotObserver()
         if (latinIME.mSettings.current.mClipboardHistoryEnabled)
             fetchPrimaryClip()
     }
 
     fun onDestroy() {
         clipboardManager.removePrimaryClipChangedListener(this)
+        screenshotObserver?.let { latinIME.contentResolver.unregisterContentObserver(it) }
+        screenshotObserver = null
+    }
+
+    private fun startScreenshotObserver() {
+        if (screenshotObserver != null) return
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                if (!latinIME.mSettings.current.mClipboardHistoryEnabled) return
+                GlobalScope.launch(Dispatchers.IO) {
+                    try {
+                        val proj = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.MIME_TYPE, MediaStore.Images.Media.DATE_ADDED)
+                        val sel = "${MediaStore.Images.Media.DATE_ADDED} >= ? AND (${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? OR ${MediaStore.Images.Media.DISPLAY_NAME} LIKE ?)"
+                        val args = arrayOf(startTimeSec.toString(), "%Screenshots%", "%Screenshot%")
+                        latinIME.contentResolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, proj, sel, args, "${MediaStore.Images.Media.DATE_ADDED} DESC")?.use { c ->
+                            if (c.moveToFirst()) {
+                                val id = c.getLong(0)
+                                if (id == lastScreenshotId) return@launch
+                                lastScreenshotId = id
+                                val mime = c.getString(1) ?: "image/png"
+                                val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
+                                delay(350)
+                                clipboardDao?.addClipUri(System.currentTimeMillis(), false, uri, ClipDescription("Screenshot", arrayOf(mime)), latinIME)
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Log.w(TAG, "screenshot observer error", e)
+                    }
+                }
+            }
+        }
+        screenshotObserver = observer
+        try {
+            latinIME.contentResolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer)
+        } catch (e: Exception) {
+            Log.w(TAG, "failed to register screenshot observer", e)
+        }
     }
 
     override fun onPrimaryClipChanged() {
