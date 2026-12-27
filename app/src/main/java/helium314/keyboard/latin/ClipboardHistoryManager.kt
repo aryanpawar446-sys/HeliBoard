@@ -89,7 +89,7 @@ class ClipboardHistoryManager(
                                 val mime = c.getString(1) ?: "image/png"
                                 val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
                                 delay(350)
-                                clipboardDao?.addClipUri(System.currentTimeMillis(), false, uri, ClipDescription("Screenshot", arrayOf(mime)), latinIME)
+                                Handler(Looper.getMainLooper()).post { clipboardDao?.addClipUri(System.currentTimeMillis(), false, uri, ClipDescription("Screenshot", arrayOf(mime)), latinIME); tempPrimaryClip = true; clipboardManager.setPrimaryClip(ClipData.newUri(latinIME.contentResolver, "Screenshot", uri)); dontShowCurrentSuggestion = false; Handler(Looper.getMainLooper()).postDelayed({ tempPrimaryClip = false }, 400) }
                             }
                         }
                     } catch (e: Exception) {
