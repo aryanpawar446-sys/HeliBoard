@@ -90,6 +90,11 @@ class ClipboardHistoryView @JvmOverloads constructor(
             pinnedIconResId = pinIconId
         }
         placeholderView = findViewById(R.id.clipboard_empty_view)
+        findViewById<ImageButton>(R.id.clipboard_floating_delete)?.apply {
+            colors.setColor(this, ColorType.KEY_TEXT)
+            colors.setBackground(this, ColorType.KEY_BACKGROUND)
+            setOnClickListener { keyboardActionListener.onCodeInput(KeyCode.DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false) }
+        }
         clipboardRecyclerView = findViewById<ClipboardHistoryRecyclerView>(R.id.clipboard_list).apply {
             val colCount = resources.getInteger(R.integer.config_clipboard_keyboard_col_count)
             layoutManager = StaggeredGridLayoutManager(colCount, StaggeredGridLayoutManager.VERTICAL)
@@ -121,7 +126,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
 
     private fun setupToolbarKeys() {
         // set layout params
-        val toolbarKeyLayoutParams = LayoutParams(resources.getDimensionPixelSize(R.dimen.config_suggestions_strip_edge_key_width), LayoutParams.MATCH_PARENT)
+        val toolbarKeyLayoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
         toolbarKeys.forEach { it.layoutParams = toolbarKeyLayoutParams }
     }
 
