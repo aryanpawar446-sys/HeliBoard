@@ -11,11 +11,15 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Get dicttool & Compile
+      - name: Get dicttool via Git & Compile
         run: |
-          curl -fL -o dicttool_aosp.jar "https://codeberg.org/Helium314/aosp-dictionaries/raw/branch/main/dicttool_aosp.jar"
-          ls -lh dicttool_aosp.jar
-          java -jar dicttool_aosp.jar makedict -s dict_build/hinglish_custom.combined -d main_hinglish_custom.dict
+          git clone --depth 1 --filter=blob:none --no-checkout https://codeberg.org/Helium314/aosp-dictionaries.git dict_repo
+          cd dict_repo
+          JAR=$(git ls-tree -r --name-only HEAD | grep -i "dicttool.*\.jar" | head -n 1)
+          echo "Found jar: $JAR"
+          git checkout HEAD -- "$JAR"
+          cd ..
+          java -jar "dict_repo/$JAR" makedict -s dict_build/hinglish_custom.combined -d main_hinglish_custom.dict
           ls -lh main_hinglish_custom.dict
       - name: Upload Compiled Dict
         uses: actions/upload-artifact@v4
