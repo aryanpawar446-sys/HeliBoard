@@ -32,11 +32,23 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"/>
 
+        <ImageButton
+            android:id="@+id/clipboard_floating_delete"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="10dp"
+            android:src="@android:drawable/ic_input_delete"
+            android:scaleType="centerInside"
+            android:elevation="6dp"
+            android:contentDescription="Delete" />
+
     </FrameLayout>
 
     <helium314.keyboard.keyboard.MainKeyboardView
         android:id="@+id/bottom_row_keyboard"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
 
 </helium314.keyboard.keyboard.clipboard.ClipboardHistoryView>
