@@ -13,7 +13,8 @@ jobs:
           java-version: '17'
       - name: Get dicttool & Compile
         run: |
-          curl -L -o dicttool_aosp.jar "https://codeberg.org/Helium314/aosp-dictionaries/raw/branch/main/tools/dicttool_aosp.jar"
+          curl -fL -o dicttool_aosp.jar "https://codeberg.org/Helium314/aosp-dictionaries/raw/branch/main/dicttool_aosp.jar"
+          ls -lh dicttool_aosp.jar
           java -jar dicttool_aosp.jar makedict -s dict_build/hinglish_custom.combined -d main_hinglish_custom.dict
           ls -lh main_hinglish_custom.dict
       - name: Upload Compiled Dict
