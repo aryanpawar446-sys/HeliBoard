@@ -1,0 +1,23 @@
+name: Build Hinglish Dict
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Get dicttool & Compile
+        run: |
+          curl -L -o dicttool_aosp.jar "https://codeberg.org/Helium314/aosp-dictionaries/raw/branch/main/tools/dicttool_aosp.jar"
+          java -jar dicttool_aosp.jar makedict -s dict_build/hinglish_custom.combined -d main_hinglish_custom.dict
+          ls -lh main_hinglish_custom.dict
+      - name: Upload Compiled Dict
+        uses: actions/upload-artifact@v4
+        with:
+          name: hinglish-custom-dict
+          path: main_hinglish_custom.dict
