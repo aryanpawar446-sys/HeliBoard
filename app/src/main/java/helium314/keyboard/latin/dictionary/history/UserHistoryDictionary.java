@@ -54,7 +54,7 @@ public class UserHistoryDictionary extends ExpandableBinaryDictionary {
             return;
         }
         userHistoryDictionary.updateEntriesForWord(ngramContext, word,
-                isValid, 4 /* count */, timestamp);
+                true, 10 /* count */, timestamp);
     }
 
     @Override
